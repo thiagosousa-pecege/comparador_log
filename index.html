@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comparador de Textos (2 áreas)</title>
+    <style>
+      :root {
+        --bg: #0f1221;
+        --panel: #151937;
+        --muted: #8f9ac7;
+        --text: #e6e9ff;
+        --ok: #18c08f;
+        --warn: #ffcc00;
+        --err: #ff5d6c;
+        --line: #242b58;
+        --chip: #1e2550;
+        --hlIns: #ccffcc;
+        --hlDel: #ffe0e0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+        background: #0f1221;
+        color: var(--text);
+      }
+      header {
+        padding: 20px;
+        border-bottom: 1px solid var(--line);
+        background: #12163a;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      main {
+        padding: 20px;
+        width: 100%;
+        max-width: 100vw;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      .g-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 260px;
+        resize: vertical;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        padding: 10px;
+        background: #0c0f24;
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: #1a2050;
+        padding: 10px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .btn.secondary {
+        background: #12163a;
+      }
+      .switch {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+      }
+      hr.sep {
+        border: none;
+        border-top: 1px dashed var(--line);
+        margin: 16px 0;
+      }
+      .section-title {
+        font-size: 14px;
+        color: #bfc6f9;
+        margin: 8px 0 10px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        margin-left: 8px;
+      }
+      .ok {
+        background: rgba(24, 192, 143, 0.12);
+        border: 1px solid rgba(24, 192, 143, 0.4);
+        color: #9af2d6;
+      }
+      .warn {
+        background: rgba(255, 204, 0, 0.12);
+        border: 1px solid rgba(255, 204, 0, 0.35);
+        color: #ffe48a;
+      }
+      .err {
+        background: rgba(255, 93, 108, 0.12);
+        border: 1px solid rgba(255, 93, 108, 0.35);
+        color: #ff9aa5;
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .row {
+        border: 1px solid var(--line);
+        background: #0e1330;
+        border-radius: 10px;
+        padding: 10px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .mini {
+        font-size: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 8px;
+        text-align: left;
+        vertical-align: top;
+        font-size: 12.5px;
+      }
+      th {
+        background: #141a41;
+      }
+      .diffA .del {
+        background: var(--hlDel);
+        color: black;
+      }
+      .diffB .ins {
+        background: var(--hlIns);
+        color: black;
+      }
+	  .diffA {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+      details {
+        background: #0d1230;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px;
+      }
+      details > summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      @media (max-width: 900px) {
+        .g-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Comparador de Textos</h1>
+      <div class="sub">
+        Cole o <b>Texto A</b> e o <b>Texto B</b>. O relatório mostra linhas
+        faltantes e diferenças caractere a caractere.
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="grid g-2">
+        <div class="card">
+          <div class="label">Texto A</div>
+          <textarea id="txtA" placeholder="Cole aqui o Texto A..."></textarea>
+          <div class="controls">
+            <button class="btn secondary" id="exemploA">Exemplo</button>
+            <button class="btn" id="limparA">Limpar</button>
+            <button class="btn" id="colarA">Colar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">Texto B</div>
+          <textarea id="txtB" placeholder="Cole aqui o Texto B..."></textarea>
+          <div class="controls">
+            <button class="btn secondary" id="exemploB">
+              Exemplo (com pequenas diferenças)
+            </button>
+            <button class="btn" id="limparB">Limpar</button>
+            <button class="btn" id="colarB">Colar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label">Opções</div>
+        <div class="controls">
+          <label class="switch"
+            ><input type="checkbox" id="ignoreCase" /> Ignorar
+            maiúsculas/minúsculas</label
+          >
+          <label class="switch"
+            ><input type="checkbox" id="normalizeSpaces" checked /> Normalizar
+            espaços</label
+          >
+          <label class="switch"
+            ><input type="checkbox" id="ignoreEmpty" checked /> Ignorar linhas
+            vazias/separadores</label
+          >
+        </div>
+        <hr class="sep" />
+        <div class="controls">
+          <button class="btn" id="compareBtn">Comparar</button>
+          <button class="btn" id="downloadBtn" disabled>
+            Baixar relatório (HTML)
+          </button>
+        </div>
+      </section>
+
+      <section class="card" id="results" style="display: none">
+        <div class="section-title">
+          Resumo
+          <span class="pill ok" id="statEqual" style="display: none"
+            >Sem diferenças</span
+          >
+          <span class="pill warn" id="statWarn" style="display: none"
+            >Diferenças encontradas</span
+          >
+          <span class="pill err" id="statErr" style="display: none"
+            >Problemas de parsing</span
+          >
+        </div>
+        <div class="grid g-2">
+          <div class="row">
+            <b>Linhas faltando em B (existem em A):</b>
+            <div class="list" id="missingInB"></div>
+          </div>
+          <div class="row">
+            <b>Linhas faltando em A (existem em B):</b>
+            <div class="list" id="missingInA"></div>
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <div class="section-title">
+          Diferenças caractere a caractere nas linhas coincidentes
+        </div>
+        <div id="changes"></div>
+
+        <hr class="sep" />
+
+        <details>
+          <summary>Ver textos normalizados</summary>
+          <div class="grid g-2" style="margin-top: 10px">
+            <div>
+              <h4>Texto A normalizado</h4>
+              <pre id="dumpA" class="mono mini"></pre>
+            </div>
+            <div>
+              <h4>Texto B normalizado</h4>
+              <pre id="dumpB" class="mono mini"></pre>
+            </div>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <script>
+      document.getElementById("colarA").addEventListener("click", async () => {
+        try {
+          const textoColado = await navigator.clipboard.readText();
+
+          document.querySelector("#txtA").value = textoColado;
+        } catch (err) {
+          alert("Erro ao colar conteúdo. Verifique as permissões.");
+        }
+      });
+
+      document.getElementById("colarB").addEventListener("click", async () => {
+        try {
+          const textoColado = await navigator.clipboard.readText();
+
+          document.querySelector("#txtB").value = textoColado;
+        } catch (err) {
+          alert("Erro ao colar conteúdo. Verifique as permissões.");
+        }
+      });
+
+      (function () {
+        const qs = (s, el = document) => el.querySelector(s);
+        const escapeHtml = (s) =>
+          s.replace(
+            /[&<>"]/g,
+            (c) =>
+              ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])
+          );
+
+        function normalizeText(
+          text,
+          { normalizeSpaces = true, ignoreEmpty = true, ignoreCase = false }
+        ) {
+          const lines = text.split(/\r?\n/).map((l) => {
+            let t = l;
+            if (normalizeSpaces) {
+              t = t
+                .replace(/\t/g, " ") // tab → espaço
+                .replace(/ {2,}/g, " ") // 2+ espaços → 1
+                .replace(/\s+$/g, ""); // limpa cauda
+            }
+            if (ignoreCase) t = t.toLowerCase();
+            return t.trim(); // bordas
+          });
+          return ignoreEmpty ? lines.filter((l) => l.length > 0) : lines;
+        }
+
+        function lineKey(line) {
+          if (line.includes("|")) {
+            return line.split("|")[0].trim();
+          }
+          return line.trim();
+        }
+
+        function buildIndex(lines) {
+          const map = new Map(); // key -> array de linhas completas
+          for (const ln of lines) {
+            const k = lineKey(ln);
+            if (!map.has(k)) map.set(k, []);
+            map.get(k).push(ln);
+          }
+          return map;
+        }
+
+        function diffChars(a, b) {
+          const A = a?.trim() ?? "",
+            B = b?.trim() ?? "";
+          const len = Math.max(A.length, B.length);
+          let outA = "",
+            outB = "";
+          for (let i = 0; i < len; i++) {
+            const ca = A[i],
+              cb = B[i];
+            if (ca?.trim() === cb?.trim()) {
+              outA += escapeHtml(ca ?? "");
+              outB += escapeHtml(cb ?? "");
+            } else {
+              if (ca !== undefined)
+                outA += `<span class="del">${escapeHtml(ca)}</span>`;
+              if (cb !== undefined)
+                outB += `<span class="ins">${escapeHtml(cb)}</span>`;
+            }
+          }
+          return { htmlA: outA || "&nbsp;", htmlB: outB || "&nbsp;" };
+        }
+
+        // Cria um índice por "chave" da linha. Aqui usamos a linha toda como chave.
+        function indexByLine(lines) {
+          const set = new Set(lines);
+          return set;
+        }
+
+        function compareTexts(linesA, linesB) {
+          const idxA = buildIndex(linesA);
+          const idxB = buildIndex(linesB);
+
+          const keys = new Set([...idxA.keys(), ...idxB.keys()]);
+
+          const missingInB = [];
+          const missingInA = [];
+          const aligned = []; // diffs por chave
+
+          for (const k of keys) {
+            const arrA = idxA.get(k) || [];
+            const arrB = idxB.get(k) || [];
+
+            const pairs = Math.min(arrA.length, arrB.length);
+
+            // Para a interseção (mesma chave), comparar cada par
+            for (let i = 0; i < pairs; i++) {
+              const a = arrA[i];
+              const b = arrB[i];
+              if (a !== b) {
+                const { htmlA, htmlB } = diffChars(a, b);
+                // O índice visual é só informativo; aqui usamos a chave como referência
+                aligned.push({ idx: `${k} (${i + 1})`, a, b, htmlA, htmlB });
+              }
+            }
+
+            // Sobra em A que não tem par em B -> faltando em B
+            for (let i = pairs; i < arrA.length; i++) {
+              missingInB.push(arrA[i]);
+            }
+            // Sobra em B que não tem par em A -> faltando em A
+            for (let i = pairs; i < arrB.length; i++) {
+              missingInA.push(arrB[i]);
+            }
+          }
+
+          return { missingInB, missingInA, aligned };
+        }
+
+        function renderList(target, arr) {
+          target.innerHTML = "";
+          if (!arr.length) {
+            target.innerHTML = `<div class="muted mini">Nada por aqui ✨</div>`;
+            return;
+          }
+          arr.sort((a, b) => a.localeCompare(b));
+          for (const line of arr) {
+            const div = document.createElement("div");
+            div.className = "row mono mini";
+            div.textContent = line;
+            target.appendChild(div);
+          }
+        }
+
+        function renderAligned(target, diffs) {
+          target.innerHTML = "";
+          if (!diffs.length) {
+            target.innerHTML = `<div class="muted mini">Sem diferenças nas linhas alinhadas 🎉</div>`;
+            return;
+          }
+          const table = document.createElement("table");
+          table.innerHTML = `
+            <thead>
+              <tr><th style="width:90px">Linha</th><th>Texto A</th><th>Texto B</th></tr>
+            </thead>
+            <tbody></tbody>
+          `;
+          const tbody = table.querySelector("tbody");
+          for (const d of diffs) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td class="mono">#${d.idx}</td>
+              <td class="mono diffA">${d.htmlA}</td>
+              <td class="mono diffB">${d.htmlB}</td>
+            `;
+            tbody.appendChild(tr);
+          }
+          target.appendChild(table);
+        }
+
+        // Exemplo: usa o log de colunas enviado na conversa
+        const sampleA = `ColumnName               |DataType|MaxLength|IsNullable|IsPrimaryKey|IsForeignKey|ForeignKeyName                |ReferencesTable|ReferencesColumn|
+      -------------------------+--------+---------+----------+------------+------------+------------------------------+---------------+----------------+
+      CITY                     |varchar |       60|YES       |           0|           0|                              |               |                |
+      STATE_ID                 |bigint  |         |YES       |           0|           1|FK_GA_ADDRE_FK_GA_ADD_GA_STATE|GA_STATE       |ID              |
+      ZIPCODE                  |varchar |       20|YES       |           0|           0|                              |               |                |`;
+
+        const sampleB = `ColumnName               |DataType|MaxLength|IsNullable|IsPrimaryKey|IsForeignKey|ForeignKeyName                |ReferencesTable|ReferencesColumn|
+      -------------------------+--------+---------+----------+------------+------------+------------------------------+---------------+----------------+
+      CITY                     |varchar |       80|YES       |           0|           0|                              |               |                |
+      STATE_ID                 |bigint  |         |YES       |           0|           1|FK_GA_ADDRE_FK_GA_ADD_GA_STATE|GA_STATE       |ID              |
+      ZIPCODE                  |varchar |       30|YES       |           0|           0|                              |               |                |
+      POSTCODE                 |varchar |       20|YES       |           0|           0|                              |               |                |`;
+
+        // Hooks UI
+        qs("#exemploA").addEventListener(
+          "click",
+          () => (qs("#txtA").value = sampleA)
+        );
+        qs("#exemploB").addEventListener(
+          "click",
+          () => (qs("#txtB").value = sampleB)
+        );
+        qs("#limparA").addEventListener(
+          "click",
+          () => (qs("#txtA").value = "")
+        );
+        qs("#limparB").addEventListener(
+          "click",
+          () => (qs("#txtB").value = "")
+        );
+
+        qs("#compareBtn").addEventListener("click", () => {
+          const opts = {
+            normalizeSpaces: qs("#normalizeSpaces").checked,
+            ignoreEmpty: qs("#ignoreEmpty").checked,
+            ignoreCase: qs("#ignoreCase").checked,
+          };
+          const A = normalizeText(qs("#txtA").value, opts);
+          const B = normalizeText(qs("#txtB").value, opts);
+
+          qs("#dumpA").textContent = A.join("\n");
+          qs("#dumpB").textContent = B.join("\n");
+
+          const { missingInB, missingInA, aligned } = compareTexts(A, B);
+
+          // render
+          renderList(qs("#missingInB"), missingInB);
+          renderList(qs("#missingInA"), missingInA);
+          renderAligned(qs("#changes"), aligned);
+
+          // status
+          const anyDiff =
+            missingInA.length || missingInB.length || aligned.length;
+          qs("#statEqual").style.display = anyDiff ? "none" : "";
+          qs("#statWarn").style.display = anyDiff ? "" : "none";
+          qs("#statErr").style.display = "none";
+
+          qs("#results").style.display = "";
+          qs("#downloadBtn").disabled = false;
+        });
+
+        qs("#downloadBtn").addEventListener("click", () => {
+          const html = generateReportHtml();
+          const blob = new Blob([html], { type: "text/html" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `relatorio-comparacao-${new Date()
+            .toISOString()
+            .replace(/[:.]/g, "-")}.html`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        });
+      })();
+    </script>
+
+    <script>
+      function generateReportHtml() {
+        // Clona e prepara a seção de resultados
+        const source = document.querySelector("#results");
+        const clone = source.cloneNode(true);
+        clone.style.display = "";
+        clone.querySelectorAll("script").forEach((s) => s.remove());
+
+        // Cria um documento HTML isolado
+        const doc = document.implementation.createHTMLDocument(
+          "Relatório de Comparação"
+        );
+
+        // <meta charset> e viewport
+        const metaCharset = doc.createElement("meta");
+        metaCharset.setAttribute("charset", "utf-8");
+        const metaViewport = doc.createElement("meta");
+        metaViewport.setAttribute("name", "viewport");
+        metaViewport.setAttribute(
+          "content",
+          "width=device-width, initial-scale=1"
+        );
+
+        doc.head.appendChild(metaCharset);
+        doc.head.appendChild(metaViewport);
+
+        // <style> com todo CSS da página (apenas texto)
+        const style = doc.createElement("style");
+        style.textContent = Array.from(document.querySelectorAll("style"))
+          .map((s) => s.textContent || "")
+          .join("\n");
+        doc.head.appendChild(style);
+
+        // Conteúdo
+        doc.body.appendChild(clone);
+
+        // Serializa de forma segura
+        const serialized = new XMLSerializer().serializeToString(doc);
+        return "<!doctype html>\n" + serialized;
+      }
+    </script>
+  </body>
+</html>
